@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Try the homelab backup every 15 minutes
+
+[Timer]
+# The script decides whether to run: home reachable and last backup old enough
+OnCalendar={{ restic_backup_timer_schedule }}
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

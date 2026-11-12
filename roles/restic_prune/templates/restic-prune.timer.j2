@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Daily retention for the VPS backups
+
+[Timer]
+# The VM may only run in the evenings: an hour after boot, then daily
+OnBootSec=1h
+OnUnitActiveSec=1d
+
+[Install]
+WantedBy=timers.target

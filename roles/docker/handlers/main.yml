@@ -1,0 +1,20 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Restart Docker
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
+  when: docker_allow_restart | bool
+  listen: Docker config changed
+
+- name: Remind to restart Docker
+  ansible.builtin.debug:
+    msg: >-
+      /etc/docker/daemon.json changed but Docker was NOT restarted
+      (docker_allow_restart is false). Restarting Docker restarts every
+      container; do it at a quiet moment: sudo systemctl restart docker
+  when: not (docker_allow_restart | bool)
+  listen: Docker config changed

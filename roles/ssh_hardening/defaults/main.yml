@@ -1,0 +1,4 @@
+---
+# Only these users may log in over SSH (keys only, never root)
+ssh_hardening_allow_users:
+  - "{{ admin_user }}"

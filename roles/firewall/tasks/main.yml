@@ -1,0 +1,41 @@
+---
+- name: Configure ufw
+  when: firewall_enabled | bool
+  block:
+    - name: Install ufw
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+
+    # Before anything else, so enabling the firewall can't cut the SSH session
+    - name: Allow SSH
+      community.general.ufw:
+        rule: allow
+        name: OpenSSH
+
+    - name: Apply the host's rules
+      community.general.ufw:
+        rule: "{{ item.rule }}"
+        port: "{{ item.port | default(omit) }}"
+        proto: "{{ item.proto | default(omit) }}"
+        from_ip: "{{ item.from_ip | default(omit) }}"
+        direction: "{{ item.direction | default(omit) }}"
+        interface: "{{ item.interface | default(omit) }}"
+        comment: "{{ item.comment | default(omit) }}"
+      loop: "{{ firewall_rules }}"
+      loop_control:
+        label: "{{ item.comment | default(item) }}"
+
+    - name: Deny incoming traffic by default
+      community.general.ufw:
+        default: deny
+        direction: incoming
+
+    - name: Allow outgoing traffic by default
+      community.general.ufw:
+        default: allow
+        direction: outgoing
+
+    - name: Enable ufw
+      community.general.ufw:
+        state: enabled

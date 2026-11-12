@@ -1,0 +1,51 @@
+---
+# Lockout protection: never disable passwords for a user without a key
+- name: Check the admin user's authorized_keys
+  ansible.builtin.stat:
+    path: "/home/{{ admin_user }}/.ssh/authorized_keys"
+  register: ssh_hardening_authorized_keys
+
+- name: Refuse to disable password login without an authorized key
+  ansible.builtin.assert:
+    that:
+      - ssh_hardening_authorized_keys.stat.exists
+      - ssh_hardening_authorized_keys.stat.size > 0
+    fail_msg: >-
+      /home/{{ admin_user }}/.ssh/authorized_keys is missing or empty. Disabling
+      password login now would lock you out. Add a key first.
+
+- name: Harden sshd, and roll back if the result doesn't validate
+  block:
+    - name: Write the hardening drop-in
+      ansible.builtin.template:
+        src: 10-hardening.conf.j2
+        dest: /etc/ssh/sshd_config.d/10-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      register: ssh_hardening_conf
+      notify: Reload SSH
+
+    - name: Validate the full sshd configuration
+      ansible.builtin.command: sshd -t
+      changed_when: false
+
+  rescue:
+    - name: Restore the previous drop-in
+      ansible.builtin.copy:
+        src: "{{ ssh_hardening_conf.backup_file }}"
+        dest: /etc/ssh/sshd_config.d/10-hardening.conf
+        remote_src: true
+        mode: "0644"
+      when: ssh_hardening_conf.backup_file is defined
+
+    - name: Remove the new drop-in (there was no previous one)
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/10-hardening.conf
+        state: absent
+      when: ssh_hardening_conf.backup_file is not defined
+
+    - name: Stop here; sshd was not reloaded
+      ansible.builtin.fail:
+        msg: The new sshd configuration failed validation (sshd -t) and was rolled back.

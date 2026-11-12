@@ -1,0 +1,10 @@
+# Never commit unencrypted secrets or the vault password
+.vault_pass
+*.vault_pass
+vault.yml.decrypted
+# Ansible runtime files
+*.retry
+.ansible/
+
+# Public copy: the encrypted vaults stay in the private GitLab repo
+vault.yml

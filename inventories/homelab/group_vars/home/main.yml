@@ -1,0 +1,14 @@
+---
+# Not enabled yet: the home VM sits behind the home router and has never had
+# ufw. Turning it on is a separate, deliberate change (see README).
+firewall_enabled: false
+
+# Services (rest-server) bind to the WireGuard address
+docker_after_wireguard: true
+
+# Always show the GRUB menu for 10 seconds, so an older kernel can be picked
+# without racing for the Esc key (needed during the kernel 7.0 trouble)
+common_grub_timeout: 10
+
+# Retention runs here because the rest-server is append-only
+restic_password: "{{ vault_restic_password }}"

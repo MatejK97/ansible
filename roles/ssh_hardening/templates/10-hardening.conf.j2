@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+# Key-only logins for named users; never root.
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AllowUsers {{ ssh_hardening_allow_users | join(' ') }}

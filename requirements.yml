@@ -1,0 +1,9 @@
+---
+# Install with: ansible-galaxy collection install -r requirements.yml
+collections:
+  # ufw, timezone
+  - name: community.general
+    version: ">=10.0.0"
+  # sysctl
+  - name: ansible.posix
+    version: ">=1.6.0"

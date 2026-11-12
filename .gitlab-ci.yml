@@ -1,0 +1,32 @@
+---
+# Lint and syntax-check only: playbooks are run by hand from the home VM,
+# always with --check --diff first. Secrets scanning comes from ci-templates.
+include:
+  - project: homelab/ci-templates
+    ref: main
+    file: security.yml
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages:
+  - lint
+
+ansible-lint:
+  stage: lint
+  image: python:3.13
+  variables:
+    PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    PIP_ROOT_USER_ACTION: ignore
+    ANSIBLE_FORCE_COLOR: "1"
+    # The build dir is world-writable, so Ansible skips ./ansible.cfg unless named explicitly
+    ANSIBLE_CONFIG: $CI_PROJECT_DIR/ansible.cfg
+  before_script:
+    - pip install --quiet "ansible-core>=2.19,<2.22" "ansible-lint>=25" yamllint
+    - ansible-galaxy collection install -r requirements.yml
+  script:
+    - yamllint .
+    - ansible-playbook --syntax-check site.yml
+    - ansible-lint

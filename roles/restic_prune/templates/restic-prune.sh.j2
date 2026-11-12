@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+#
+# Retention for the VPS backups. Runs here because the rest-server is
+# append-only: the VPS can add snapshots but never delete them.
+set -euo pipefail
+export RESTIC_REPOSITORY={{ restic_prune_repository }}
+export RESTIC_PASSWORD_FILE=/etc/restic/password
+
+# If the VPS is mid-backup, wait for its lock instead of failing
+restic forget --retry-lock 15m \
+  --keep-daily {{ restic_prune_keep_daily }} \
+  --keep-weekly {{ restic_prune_keep_weekly }} \
+  --keep-monthly {{ restic_prune_keep_monthly }} \
+  --prune
+# Verify the repository structure and read back part of the data each run
+restic check --retry-lock 15m --read-data-subset {{ restic_prune_check_subset }}

@@ -1,0 +1,15 @@
+---
+# LAN address. When running Ansible on this VM itself, you can instead set
+# ansible_connection: local (see README).
+# ansible_host: local
+ansible_connection: local
+
+# --- WireGuard peer of the VPS hub ---
+wireguard_address: 10.10.0.2/24
+wireguard_peers:
+  - name: vps01
+    public_key: y8m479UkQ4daTot/nwwx/fMR8AdYoi2T+ioSe2+eJAI=
+    endpoint: 203.0.113.10:51820
+    allowed_ips: 10.10.0.0/24
+    # Keeps the tunnel open from behind the home router
+    persistent_keepalive: 25

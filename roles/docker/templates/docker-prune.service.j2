@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Remove unused Docker images older than {{ docker_prune_until }}
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker image prune -a -f --filter "until={{ docker_prune_until }}"

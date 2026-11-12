@@ -1,0 +1,6 @@
+---
+# Copy to vault.yml in this folder, fill in, then encrypt:
+#   ansible-vault encrypt inventories/homelab/group_vars/vps/vault.yml
+# The values are in KeePassXC.
+vault_restic_password: "restic encryption key (VPS backups)"
+vault_restic_rest_password: "restic rest-server password for user vps"

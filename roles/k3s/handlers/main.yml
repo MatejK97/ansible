@@ -1,0 +1,15 @@
+---
+- name: Restart k3s
+  ansible.builtin.systemd_service:
+    name: k3s
+    state: restarted
+  when: k3s_allow_restart | bool
+  listen: k3s config changed
+
+- name: Remind to restart k3s
+  ansible.builtin.debug:
+    msg: >-
+      /etc/rancher/k3s/config.yaml changed but k3s was NOT restarted
+      (k3s_allow_restart is false). Apply it with: sudo systemctl restart k3s
+  when: not (k3s_allow_restart | bool)
+  listen: k3s config changed

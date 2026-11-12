@@ -1,0 +1,30 @@
+---
+# Secrets: set restic_password and restic_rest_password from Ansible Vault
+restic_backup_repository: rest:http://10.10.0.2:8000/vps/
+restic_backup_rest_username: vps
+# rest-server answers 401 without credentials; no answer = home VM is off
+restic_backup_reachability_url: http://10.10.0.2:8000/
+
+restic_backup_docker_dir: "/home/{{ admin_user }}/Docker"
+restic_backup_paths:
+  - /etc
+  - "{{ restic_backup_docker_dir }}"
+  - /var/lib/rancher/k3s/storage
+restic_backup_excludes:
+  # GitLab's live data: the consistent gitlab-backup tar is backed up instead
+  - "{{ restic_backup_docker_dir }}/gitlab/data"
+  - "{{ restic_backup_docker_dir }}/gitlab/logs"
+  - "{{ restic_backup_docker_dir }}/renovate/job-logs"
+  # Rebuildable observability data
+  - /var/lib/rancher/k3s/storage/*prometheus-kps*
+  - /var/lib/rancher/k3s/storage/*loki*
+
+# Run at most once per this many hours (the timer tries every 15 minutes,
+# because the home VM is only online in the evenings)
+restic_backup_min_age_hours: 20
+restic_backup_timer_schedule: "*:0/15"
+
+restic_backup_gitlab_container: gitlab
+restic_backup_gitlab_keep_days: 2
+restic_backup_export_k8s_secrets: true
+restic_backup_metrics_dir: /var/lib/node_exporter/textfile

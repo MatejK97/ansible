@@ -1,0 +1,6 @@
+---
+# A reload keeps existing sessions open, including the one Ansible uses
+- name: Reload SSH
+  ansible.builtin.systemd_service:
+    name: ssh
+    state: reloaded

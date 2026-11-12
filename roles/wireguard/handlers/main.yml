@@ -1,0 +1,16 @@
+---
+- name: Restart WireGuard
+  ansible.builtin.systemd_service:
+    name: "wg-quick@{{ wireguard_interface }}"
+    state: restarted
+  when: wireguard_allow_restart | bool
+  listen: WireGuard config changed
+
+- name: Remind to restart WireGuard
+  ansible.builtin.debug:
+    msg: >-
+      {{ wireguard_interface }}.conf changed but the tunnel was NOT restarted
+      (wireguard_allow_restart is false). Restart it yourself:
+      sudo systemctl restart wg-quick@{{ wireguard_interface }}
+  when: not (wireguard_allow_restart | bool)
+  listen: WireGuard config changed

@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+[Interface]
+Address = {{ wireguard_address }}
+{% if wireguard_listen_port is defined %}
+ListenPort = {{ wireguard_listen_port }}
+{% endif %}
+# The private key stays in its own root-only file and is never written here
+PostUp = wg set %i private-key /etc/wireguard/private.key
+{% for peer in wireguard_peers %}
+
+[Peer]
+# {{ peer.name }}
+PublicKey = {{ peer.public_key }}
+AllowedIPs = {{ peer.allowed_ips }}
+{% if peer.endpoint is defined %}
+Endpoint = {{ peer.endpoint }}
+{% endif %}
+{% if peer.persistent_keepalive is defined %}
+PersistentKeepalive = {{ peer.persistent_keepalive }}
+{% endif %}
+{% endfor %}

@@ -1,0 +1,40 @@
+---
+# Whole homelab. Run one part with --limit (host/group) or --tags (role).
+# Always start with: ansible-playbook site.yml --check --diff -K --ask-vault-pass
+
+- name: Baseline for every host
+  hosts: all
+  become: true
+  roles:
+    - role: common
+      tags: [common]
+    - role: ssh_hardening
+      tags: [ssh]
+    - role: wireguard
+      tags: [wireguard]
+    - role: docker
+      tags: [docker]
+
+- name: Cloud VPS
+  hosts: vps
+  become: true
+  roles:
+    - role: firewall
+      tags: [firewall]
+    - role: fail2ban
+      tags: [fail2ban]
+    - role: swap
+      tags: [swap]
+    - role: k3s
+      tags: [k3s]
+    - role: restic_backup
+      tags: [backup]
+
+- name: Home VM
+  hosts: home
+  become: true
+  roles:
+    - role: firewall
+      tags: [firewall]
+    - role: restic_prune
+      tags: [backup]

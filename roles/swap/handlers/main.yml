@@ -1,0 +1,9 @@
+---
+# Only run when the swap file was just created (in this order)
+- name: Format the swap file
+  ansible.builtin.command: "mkswap {{ swap_file_path }}"
+  changed_when: true
+
+- name: Turn the swap file on
+  ansible.builtin.command: "swapon {{ swap_file_path }}"
+  changed_when: true

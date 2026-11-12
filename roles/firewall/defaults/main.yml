@@ -1,0 +1,7 @@
+---
+# Off unless a group turns it on: enabling a firewall on a host that never had
+# one is a deliberate decision, not a side effect of running the playbook.
+firewall_enabled: false
+# Each item: rule (allow/deny/limit) plus any of port, proto, from_ip,
+# direction, interface, comment. SSH is always allowed first.
+firewall_rules: []

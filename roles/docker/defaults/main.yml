@@ -1,0 +1,16 @@
+---
+docker_users:
+  - "{{ admin_user }}"
+docker_log_max_size: 10m
+docker_log_max_file: 3
+# Start Docker only after wg-quick@wg0, for services bound to the VPN address
+docker_after_wireguard: false
+# User-defined networks to create (e.g. Traefik's "frontend")
+docker_networks: []
+# Restarting Docker restarts every container on the host (GitLab included).
+# Off by default: a changed daemon.json is written and reported.
+docker_allow_restart: false
+# Weekly removal of unused images older than docker_prune_until
+docker_prune_timer_enabled: false
+docker_prune_until: 168h
+docker_apt_arch: amd64

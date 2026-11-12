@@ -1,0 +1,33 @@
+---
+# --- Firewall: default deny, then only what the VPS must expose ---
+firewall_enabled: true
+firewall_rules:
+  - { rule: allow, port: "51820", proto: udp, comment: WireGuard }
+  - { rule: allow, port: "80", proto: tcp, comment: HTTP (redirect to HTTPS) }
+  - { rule: allow, port: "443", proto: tcp, comment: HTTPS (public entrypoint) }
+  # Everything arriving through the tunnel: admin UIs, Git over SSH, metrics
+  - { rule: allow, direction: in, interface: wg0, comment: WireGuard peers }
+  # k3s: pods and services reaching the host (API server, Traefik on 10.10.0.1)
+  - { rule: allow, from_ip: 10.42.0.0/16, comment: k3s pods }
+  - { rule: allow, from_ip: 10.43.0.0/16, comment: k3s services }
+
+# --- Swap: a buffer for spikes, not extra RAM ---
+swap_enabled: true
+swap_file_size_mb: 4096
+swap_swappiness: 10
+
+# --- Docker ---
+# Services bind to the WireGuard address, so Docker must start after the tunnel
+docker_after_wireguard: true
+docker_networks:
+  - frontend
+
+# --- k3s ---
+# Pin the version that is running; upgrades are a deliberate change
+k3s_version: v1.36.5+k3s1
+k3s_tls_san:
+  - 10.10.0.1
+
+# --- Backups (restic to the home VM's rest-server, over WireGuard) ---
+restic_password: "{{ vault_restic_password }}"
+restic_rest_password: "{{ vault_restic_rest_password }}"

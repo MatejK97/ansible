@@ -1,0 +1,131 @@
+---
+- name: Remove distribution packages that conflict with Docker CE
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - docker-compose
+      - docker-compose-v2
+      - podman-docker
+    state: absent
+
+- name: Create the apt keyrings directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Docker's signing key
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+# The original manual install used a one-line docker.list; this role uses the
+# newer deb822 format, so drop the old file to avoid a duplicate source
+- name: Remove the old one-line Docker source
+  ansible.builtin.file:
+    path: "/etc/apt/sources.list.d/{{ item }}"
+    state: absent
+  loop:
+    - docker.list
+    - docker.list.disabled
+
+- name: Add Docker's apt repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: [deb]
+    uris: https://download.docker.com/linux/ubuntu
+    suites: ["{{ ansible_facts['distribution_release'] }}"]
+    components: [stable]
+    architectures: ["{{ docker_apt_arch }}"]
+    signed_by: /etc/apt/keyrings/docker.asc
+
+- name: Install Docker Engine and the Compose plugin
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+
+- name: Configure log rotation
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Docker config changed
+
+- name: Order Docker after WireGuard
+  when: docker_after_wireguard | bool
+  block:
+    - name: Create the Docker service drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/docker.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Start Docker after the tunnel is up
+      ansible.builtin.template:
+        src: after-wireguard.conf.j2
+        dest: /etc/systemd/system/docker.service.d/after-wireguard.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload systemd
+
+- name: Start Docker at boot
+  ansible.builtin.systemd_service:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Let the admin user run docker
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_users }}"
+
+- name: Check which Docker networks exist
+  ansible.builtin.command: docker network ls --format '{{ "{{" }}.Name{{ "}}" }}'
+  register: docker_existing_networks
+  changed_when: false
+
+- name: Create Docker networks
+  ansible.builtin.command: "docker network create {{ item }}"
+  loop: "{{ docker_networks }}"
+  when: item not in docker_existing_networks.stdout_lines
+  changed_when: true
+
+- name: Schedule the weekly image cleanup
+  when: docker_prune_timer_enabled | bool
+  block:
+    - name: Install the cleanup service and timer
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - docker-prune.service
+        - docker-prune.timer
+      notify: Reload systemd
+
+    - name: Enable the cleanup timer
+      ansible.builtin.systemd_service:
+        name: docker-prune.timer
+        enabled: true
+        state: started
+        daemon_reload: true

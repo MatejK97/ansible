@@ -1,0 +1,20 @@
+---
+# Over the tunnel; for emergencies the public IP works too (ufw allows SSH)
+ansible_host: 10.10.0.1
+public_ip: 203.0.113.10
+
+# --- WireGuard hub ---
+wireguard_address: 10.10.0.1/24
+wireguard_listen_port: 51820
+wireguard_peers:
+  # Public keys only (they aren't secret). Get them on the VPS with:
+  #   sudo wg show wg0 dump | awk 'NR>1 {print $1, $4}'
+  - name: ubuntu01 (home VM)
+    public_key: 3bbwgWrizfv1sEDFd/j3zsuRpgVeaMQ9CFAlf98uCno=
+    allowed_ips: 10.10.0.2/32
+  - name: Windows PC
+    public_key: xjuGh3hiKRe9eN75dMjZHlRd+5WKYB5xH5vXifshawY=
+    allowed_ips: 10.10.0.3/32
+  - name: Android phone
+    public_key: GUN6ekwqBzoif5XDwGUWfbp6+345t68kLiQwkuiFb3Y=
+    allowed_ips: 10.10.0.4/32

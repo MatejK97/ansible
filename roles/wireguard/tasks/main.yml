@@ -1,0 +1,53 @@
+---
+- name: Check the WireGuard settings
+  ansible.builtin.assert:
+    that:
+      - wireguard_address is defined
+      - wireguard_peers | selectattr('public_key', 'search', 'REPLACE') | list | length == 0
+    fail_msg: >-
+      Set wireguard_address and replace every REPLACE_WITH_... public key in
+      host_vars before running this role.
+
+- name: Install WireGuard
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+
+- name: Create the WireGuard directory
+  ansible.builtin.file:
+    path: /etc/wireguard
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+# Generated on the host and never leaves it: Ansible only ever sees the public key
+- name: Generate a private key if there is none
+  ansible.builtin.shell: umask 077 && wg genkey > /etc/wireguard/private.key
+  args:
+    creates: /etc/wireguard/private.key
+
+- name: Read this host's public key
+  ansible.builtin.shell: wg pubkey < /etc/wireguard/private.key
+  changed_when: false
+  check_mode: false
+  register: wireguard_public_key
+
+- name: Show this host's public key (for the other side's peer list)
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }}: {{ wireguard_public_key.stdout }}"
+
+- name: Write the tunnel configuration
+  ansible.builtin.template:
+    src: wg.conf.j2
+    dest: "/etc/wireguard/{{ wireguard_interface }}.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: WireGuard config changed
+
+- name: Start the tunnel at boot
+  ansible.builtin.systemd_service:
+    name: "wg-quick@{{ wireguard_interface }}"
+    enabled: true
+    state: started

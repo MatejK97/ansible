@@ -1,0 +1,14 @@
+---
+# Required: the exact release to install, e.g. v1.36.5+k3s1. An existing
+# install is never upgraded by this role; it only reports a version mismatch.
+k3s_version: ""
+k3s_disable:
+  - traefik      # Traefik runs in Docker and fronts both Docker and k3s
+  - servicelb    # no LoadBalancer services; NodePorts behind Traefik instead
+k3s_tls_san: []
+# NodePorts on loopback only: kube-proxy's rules bypass ufw like Docker's do
+k3s_kube_proxy_args:
+  - nodeport-addresses=127.0.0.0/8
+k3s_kubeconfig_user: "{{ admin_user }}"
+# A k3s restart briefly stops the API (workloads keep running). Off by default.
+k3s_allow_restart: false

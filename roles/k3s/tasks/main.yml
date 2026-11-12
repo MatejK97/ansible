@@ -1,0 +1,84 @@
+---
+- name: Check a k3s version is pinned
+  ansible.builtin.assert:
+    that: k3s_version | length > 0
+    fail_msg: Set k3s_version (for example v1.36.5+k3s1) in group_vars.
+
+- name: Create the k3s config directory
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the k3s configuration
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: k3s config changed
+
+- name: Check whether k3s is installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/k3s
+  register: k3s_binary
+
+- name: Install k3s
+  when: not k3s_binary.stat.exists
+  block:
+    - name: Download the k3s install script
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/src/k3s-install.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Run the k3s installer
+      ansible.builtin.command: /usr/local/src/k3s-install.sh
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+      args:
+        creates: /usr/local/bin/k3s
+
+- name: Read the installed k3s version
+  ansible.builtin.command: k3s --version
+  register: k3s_installed_version
+  changed_when: false
+  check_mode: false
+
+- name: Report a version mismatch (upgrades are done deliberately, not here)
+  ansible.builtin.debug:
+    msg: >-
+      k3s is not at the pinned version {{ k3s_version }}:
+      {{ k3s_installed_version.stdout_lines | first | default('unknown') }}
+  when: k3s_version not in k3s_installed_version.stdout
+
+- name: Create the admin user's kube directory
+  ansible.builtin.file:
+    path: "/home/{{ k3s_kubeconfig_user }}/.kube"
+    state: directory
+    owner: "{{ k3s_kubeconfig_user }}"
+    group: "{{ k3s_kubeconfig_user }}"
+    mode: "0700"
+
+- name: Give the admin user a kubeconfig
+  ansible.builtin.copy:
+    src: /etc/rancher/k3s/k3s.yaml
+    dest: "/home/{{ k3s_kubeconfig_user }}/.kube/config"
+    remote_src: true
+    owner: "{{ k3s_kubeconfig_user }}"
+    group: "{{ k3s_kubeconfig_user }}"
+    mode: "0600"
+
+- name: Point kubectl at that kubeconfig
+  ansible.builtin.lineinfile:
+    path: "/home/{{ k3s_kubeconfig_user }}/.bashrc"
+    line: export KUBECONFIG=$HOME/.kube/config
+    create: true
+    owner: "{{ k3s_kubeconfig_user }}"
+    group: "{{ k3s_kubeconfig_user }}"
+    mode: "0644"

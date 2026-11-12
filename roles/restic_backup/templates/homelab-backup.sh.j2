@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+#
+# Homelab backup: VPS -> restic rest-server on the home VM, over WireGuard.
+# Triggered every 15 minutes by a systemd timer. Does real work at most once
+# per {{ restic_backup_min_age_hours }} hours, and only when the home VM is up.
+set -euo pipefail
+
+STATE=/var/lib/homelab-backup
+STAGING=$STATE/staging
+METRICS_DIR={{ restic_backup_metrics_dir }}
+MIN_AGE=$(({{ restic_backup_min_age_hours }} * 3600))
+DOCKER={{ restic_backup_docker_dir }}
+
+mkdir -p "$STATE" "$METRICS_DIR"
+last=$(cat "$STATE/last_success" 2>/dev/null || echo 0)
+start=$(date +%s)
+(( start - last < MIN_AGE )) && exit 0
+
+if ! curl -s -m 5 -o /dev/null {{ restic_backup_reachability_url }}; then
+  echo "Home VM not reachable, skipping"
+  exit 0
+fi
+
+set -a; . /etc/restic/env; set +a
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+
+# The staging folder holds secrets: private, and always removed afterwards
+rm -rf "$STAGING"; install -d -m 700 "$STAGING"
+trap 'rm -rf "$STAGING"' EXIT
+
+# 1. GitLab: consistent application backup (database, repos, uploads).
+#    Its config and gitlab-secrets.json come from $DOCKER/gitlab/config.
+docker exec {{ restic_backup_gitlab_container }} gitlab-backup create CRON=1
+latest=$(ls -t "$DOCKER"/gitlab/data/backups/*_gitlab_backup.tar | head -1)
+cp "$latest" "$STAGING/"
+find "$DOCKER"/gitlab/data/backups -name '*_gitlab_backup.tar' -mtime +{{ restic_backup_gitlab_keep_days }} -delete
+
+{% if restic_backup_export_k8s_secrets %}
+# 2. Kubernetes Secrets (Opaque), including the bootstrap ones not in Git
+kubectl get secrets -A --field-selector type=Opaque -o yaml > "$STAGING/k8s-secrets.yaml"
+
+{% endif %}
+# 3. Files
+restic backup --tag nightly --exclude-caches \
+{% for path in restic_backup_excludes %}
+  --exclude "{{ path }}" \
+{% endfor %}
+  {{ restic_backup_paths | join(' ') }} "$STAGING"
+
+end=$(date +%s)
+echo "$end" > "$STATE/last_success"
+
+# Read by node-exporter's textfile collector; Prometheus alerts if it gets old
+cat > "$METRICS_DIR/homelab_backup.prom.tmp" <<METRICS
+# HELP homelab_backup_last_success_timestamp_seconds Unix time of the last successful backup
+# TYPE homelab_backup_last_success_timestamp_seconds gauge
+homelab_backup_last_success_timestamp_seconds $end
+# HELP homelab_backup_duration_seconds Duration of the last successful backup
+# TYPE homelab_backup_duration_seconds gauge
+homelab_backup_duration_seconds $((end - start))
+METRICS
+mv "$METRICS_DIR/homelab_backup.prom.tmp" "$METRICS_DIR/homelab_backup.prom"
+echo "Backup finished in $((end - start))s"

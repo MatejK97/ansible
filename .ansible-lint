@@ -1,0 +1,7 @@
+---
+profile: production
+exclude_paths:
+  - .gitlab-ci.yml
+  - .ansible/
+  # Encrypted with ansible-vault; CI has no vault password
+  - inventories/homelab/group_vars/*/vault.yml

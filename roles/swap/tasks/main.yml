@@ -1,0 +1,31 @@
+---
+- name: Configure the swap file
+  when: swap_enabled | bool
+  block:
+    - name: Create the swap file
+      ansible.builtin.command: "fallocate -l {{ swap_file_size_mb }}M {{ swap_file_path }}"
+      args:
+        creates: "{{ swap_file_path }}"
+      notify:
+        - Format the swap file
+        - Turn the swap file on
+
+    - name: Restrict the swap file to root
+      ansible.builtin.file:
+        path: "{{ swap_file_path }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Keep the swap file on after reboots
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: '^{{ swap_file_path }}\s'
+        line: "{{ swap_file_path }} none swap sw 0 0"
+
+    - name: Set swappiness
+      ansible.posix.sysctl:
+        name: vm.swappiness
+        value: "{{ swap_swappiness }}"
+        sysctl_file: /etc/sysctl.d/99-swap.conf
+        reload: true

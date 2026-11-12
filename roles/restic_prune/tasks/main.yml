@@ -1,0 +1,57 @@
+---
+- name: Check the repository password is available
+  ansible.builtin.assert:
+    that: restic_password is defined
+    fail_msg: >-
+      restic_password is not set. Create the group's vault.yml from
+      vault.yml.example (see README).
+    quiet: true
+
+- name: Install restic
+  ansible.builtin.apt:
+    name: restic
+    state: present
+
+- name: Create the restic config directory
+  ansible.builtin.file:
+    path: /etc/restic
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the repository encryption password
+  ansible.builtin.copy:
+    content: "{{ restic_password }}"
+    dest: /etc/restic/password
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Install the prune script
+  ansible.builtin.template:
+    src: restic-prune.sh.j2
+    dest: /usr/local/sbin/restic-prune
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install the prune service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - restic-prune.service
+    - restic-prune.timer
+  notify: Reload systemd
+
+- name: Enable the prune timer
+  ansible.builtin.systemd_service:
+    name: restic-prune.timer
+    enabled: true
+    state: started
+    daemon_reload: true

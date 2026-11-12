@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Prune and check the VPS backup repository
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/restic-prune
+Nice=10
+IOSchedulingClass=idle

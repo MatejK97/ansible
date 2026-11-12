@@ -1,0 +1,18 @@
+---
+# The login user on every host (sudo, SSH key, Docker group)
+admin_user: matej
+
+common_timezone: Europe/Zagreb
+
+common_packages:
+  - curl
+  - git
+  - jq
+  - vim
+  - htop
+  - ca-certificates
+  - unattended-upgrades
+
+# Docker's own json-file log rotation, so containers can't fill the disk
+docker_log_max_size: 10m
+docker_log_max_file: 3

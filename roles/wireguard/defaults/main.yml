@@ -1,0 +1,9 @@
+---
+wireguard_interface: wg0
+# Required per host: wireguard_address (e.g. 10.10.0.1/24)
+# Optional: wireguard_listen_port (hub only)
+wireguard_peers: []
+# Restarting the tunnel can cut the connection Ansible itself is using.
+# Off by default: a changed config is written and reported, and you restart
+# the tunnel yourself (from the console, or over the other path).
+wireguard_allow_restart: false

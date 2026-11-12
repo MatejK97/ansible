@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[DEFAULT]
+bantime  = {{ fail2ban_bantime }}
+findtime = {{ fail2ban_findtime }}
+maxretry = {{ fail2ban_maxretry }}
+ignoreip = {{ fail2ban_ignoreip | join(' ') }}
+# Read the systemd journal: Ubuntu no longer writes /var/log/auth.log by default
+backend  = systemd
+
+[sshd]
+enabled = true

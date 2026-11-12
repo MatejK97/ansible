@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+disable:
+{% for item in k3s_disable %}
+  - {{ item }}
+{% endfor %}
+{% if k3s_tls_san | length > 0 %}
+# Lets the API certificate be valid for kubectl over WireGuard
+tls-san:
+{% for item in k3s_tls_san %}
+  - {{ item }}
+{% endfor %}
+{% endif %}
+kube-proxy-arg:
+{% for item in k3s_kube_proxy_args %}
+  - {{ item }}
+{% endfor %}

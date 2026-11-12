@@ -1,0 +1,8 @@
+---
+# Secret: set restic_password from Ansible Vault (same key as the VPS uses)
+restic_prune_repository: "/home/{{ admin_user }}/Docker/restic-server/data/vps"
+restic_prune_keep_daily: 7
+restic_prune_keep_weekly: 4
+restic_prune_keep_monthly: 1
+# Share of the stored data read back and verified on every run
+restic_prune_check_subset: 5%

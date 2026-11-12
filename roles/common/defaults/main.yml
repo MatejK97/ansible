@@ -1,0 +1,5 @@
+---
+common_timezone: Etc/UTC
+common_packages: []
+# Set (in seconds) to always show the GRUB menu; leave undefined to not touch GRUB
+# common_grub_timeout: 10

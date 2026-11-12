@@ -1,0 +1,6 @@
+---
+swap_enabled: false
+swap_file_path: /swapfile
+swap_file_size_mb: 4096
+# Low: only swap under real memory pressure
+swap_swappiness: 10
