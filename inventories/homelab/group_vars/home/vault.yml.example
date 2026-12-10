@@ -3,3 +3,11 @@
 #   ansible-vault encrypt inventories/homelab/group_vars/home/vault.yml
 # Same restic encryption key as on the VPS (it's the same repository).
 vault_restic_password: "restic encryption key (VPS backups)"
+
+# Off-site copy to S3: its own repository password, the restic-ubuntu01 IAM
+# user's access key (created with `aws iam create-access-key`), and the
+# healthchecks.io ping URL of the offsite-copy check
+vault_restic_offsite_password: "restic encryption key (S3 copy)"
+vault_aws_backup_access_key_id: "AKIA..."
+vault_aws_backup_secret_access_key: "secret access key"
+vault_restic_offsite_healthcheck_url: "https://hc-ping.com/<uuid>"

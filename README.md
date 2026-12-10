@@ -35,7 +35,8 @@ roles/
                   networks, optional weekly image cleanup
   k3s             config.yaml, pinned install, kubeconfig for the admin user
   restic_backup   VPS backup script, systemd service + 15-minute timer
-  restic_prune    retention + integrity check on the home VM (append-only repo)
+  restic_prune    retention + integrity check on the home VM (append-only repo),
+                  then the off-site copy to S3 with its own retention and a healthchecks.io ping
 ```
 
 | Role | vps01 | ubuntu01 |

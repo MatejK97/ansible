@@ -7,3 +7,7 @@ Type=oneshot
 ExecStart=/usr/local/sbin/restic-prune
 Nice=10
 IOSchedulingClass=idle
+# systemd creates /var/cache/restic; restic keeps its index cache there, so
+# runs are faster and fetch less from S3
+CacheDirectory=restic
+Environment=RESTIC_CACHE_DIR=/var/cache/restic

@@ -29,6 +29,40 @@
     mode: "0600"
   no_log: true
 
+- name: Configure the off-site copy to S3
+  when: restic_prune_offsite_enabled | bool
+  block:
+    - name: Check the off-site secrets are available
+      ansible.builtin.assert:
+        that:
+          - restic_prune_offsite_password is defined
+          - restic_prune_offsite_access_key_id is defined
+          - restic_prune_offsite_secret_access_key is defined
+          - restic_prune_offsite_healthcheck_url is defined
+        fail_msg: >-
+          The off-site copy is enabled but its secrets are missing. Add the
+          vault_restic_offsite_* and vault_aws_backup_* values to the group's
+          vault.yml (see vault.yml.example).
+        quiet: true
+
+    - name: Write the S3 repository encryption password
+      ansible.builtin.copy:
+        content: "{{ restic_prune_offsite_password }}"
+        dest: /etc/restic/s3-password
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: Write the AWS credentials and the healthchecks.io URL
+      ansible.builtin.template:
+        src: restic-offsite.env.j2
+        dest: /etc/restic/offsite.env
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
 - name: Install the prune script
   ansible.builtin.template:
     src: restic-prune.sh.j2

@@ -23,6 +23,12 @@
     group: root
     mode: "0644"
 
+- name: Let the admin user read system logs
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    groups: adm,systemd-journal
+    append: true
+
 - name: Always show the GRUB menu
   when: common_grub_timeout is defined
   block:

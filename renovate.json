@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "assignees": ["@root"],
+  "dependencyDashboard": true,
+  "packageRules": [
+    {
+      "description": "ansible-core doesn't support Python 3.15 yet; the control node (home VM) runs 3.14",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["python"],
+      "allowedVersions": "<3.15"
+    }
+  ]
+}

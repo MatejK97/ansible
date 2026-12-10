@@ -16,7 +16,7 @@ stages:
 
 ansible-lint:
   stage: lint
-  image: python:3.13
+  image: python:3.14
   variables:
     PIP_DISABLE_PIP_VERSION_CHECK: "1"
     PIP_ROOT_USER_ACTION: ignore

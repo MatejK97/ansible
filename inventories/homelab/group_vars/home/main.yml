@@ -12,3 +12,10 @@ common_grub_timeout: 10
 
 # Retention runs here because the rest-server is append-only
 restic_password: "{{ vault_restic_password }}"
+
+# Off-site copy to S3 after every prune (bucket and IAM user: the aws repo)
+restic_prune_offsite_enabled: true
+restic_prune_offsite_password: "{{ vault_restic_offsite_password }}"
+restic_prune_offsite_access_key_id: "{{ vault_aws_backup_access_key_id }}"
+restic_prune_offsite_secret_access_key: "{{ vault_aws_backup_secret_access_key }}"
+restic_prune_offsite_healthcheck_url: "{{ vault_restic_offsite_healthcheck_url }}"

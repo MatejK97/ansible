@@ -6,3 +6,9 @@ restic_prune_keep_weekly: 4
 restic_prune_keep_monthly: 1
 # Share of the stored data read back and verified on every run
 restic_prune_check_subset: 5%
+
+# Off-site copy to S3 after every prune. Off by default; enabled per group,
+# with the S3 repository password, AWS key and healthchecks.io URL from the vault.
+restic_prune_offsite_enabled: false
+restic_prune_offsite_repository: "s3:s3.eu-central-1.amazonaws.com/matthomelab-restic-offsite/vps"
+restic_prune_offsite_region: eu-central-1
